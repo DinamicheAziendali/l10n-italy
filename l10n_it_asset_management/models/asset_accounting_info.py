@@ -106,7 +106,7 @@ class AssetAccountingInfo(models.Model):
             if relation_name:
                 name += " - " + relation_name
 
-            aa_info.display_name = name.strip()
+            aa_info.display_name = name.strip() if name else ""
 
     @api.model
     def cron_vacuum_table(self):

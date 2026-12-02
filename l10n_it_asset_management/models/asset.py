@@ -130,8 +130,8 @@ class Asset(models.Model):
     @api.depends("name", "code")
     def _compute_display_name(self):
         for asset in self:
-            name = asset.name.strip()
-            code = asset.code.strip() if asset.code else None
+            name = asset.name.strip() if asset.name else ""
+            code = asset.code.strip() if asset.code else ""
 
             asset.display_name = f"[{code}] {name}" if code else name
 

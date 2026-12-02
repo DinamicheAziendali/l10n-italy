@@ -61,4 +61,4 @@ class DepLineType(models.Model):
             if type_name:
                 name += " - " + type_name
 
-            line_type.display_name = name.strip()
+            line_type.display_name = name.strip() if name else ""

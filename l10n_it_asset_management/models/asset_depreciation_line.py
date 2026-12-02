@@ -167,7 +167,7 @@ class AssetDepreciationLine(models.Model):
     @api.depends("name", "depreciation_id")
     def _compute_display_name(self):
         for line in self:
-            name = line.name.strip()
+            name = line.name.strip() if line.name else ""
 
             line.display_name = (
                 f"{name} ({line.depreciation_id.display_name})"
