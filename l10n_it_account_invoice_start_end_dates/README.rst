@@ -84,7 +84,7 @@ Authors
 Contributors
 ------------
 
-- Lorenzo Battistini
+-  Lorenzo Battistini
 
 Maintainers
 -----------

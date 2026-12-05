@@ -1,7 +1,6 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 import logging
-from typing import ClassVar
 
 from odoo import models
 from odoo.tools.misc import format_amount
@@ -16,7 +15,7 @@ _logger = logging.getLogger(__name__)
 
 class ReportRegistroIvaXlsx(models.AbstractModel):
     _name = "report.l10n_it_vat_registries.report_registro_iva_xlsx"
-    _inherit: ClassVar[list[str]] = [
+    _inherit = [
         "report.report_xlsx.abstract",
         "report.l10n_it_vat_registries.report_registro_iva",
     ]
