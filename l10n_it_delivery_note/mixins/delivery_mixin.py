@@ -17,6 +17,12 @@ class DeliveryData(models.AbstractModel):
     _name = "l10n_it_delivery_note.delivery_mixin"
     _description = "Common data for records to be delivered"
 
+    def _default_volume_uom(self):
+        return _default_volume_uom(self)
+
+    def _default_weight_uom(self):
+        return _default_weight_uom(self)
+
     delivery_transport_reason_id = fields.Many2one(
         comodel_name="stock.picking.transport.reason",
         string="Reason of transport of Delivery",

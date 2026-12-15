@@ -3,7 +3,7 @@
 
 from openupgradelib import openupgrade
 
-OLD_MODULE_NAME = "l10n_it_intrastat_statement_oca"
+OLD_MODULE_NAME = "l10n_it_intrastat_statement"
 NEW_MODULE_NAME = "l10n_it_intrastat_statement_oca"
 
 

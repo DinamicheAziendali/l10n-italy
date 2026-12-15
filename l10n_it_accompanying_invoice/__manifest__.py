@@ -9,8 +9,7 @@
     "summary": "Stampa della fattura accompagnatoria",
     "version": "19.0.1.0.0",
     "category": "Accounting",
-    "website": "https://github.com/OCA/l10n-italy"
-    "/tree/18.0/l10n_it_accompanying_invoice",
+    "website": "https://github.com/OCA/l10n-italy",
     "author": "Agile Business Group, Odoo Community Association (OCA)",
     "license": "AGPL-3",
     "application": False,

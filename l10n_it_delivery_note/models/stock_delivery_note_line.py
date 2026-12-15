@@ -3,9 +3,11 @@
 # @author: Giuseppe Borruso <gborruso@dinamicheaziendali.it>
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
+from collections import defaultdict
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-from odoo.fields import Command, Domain
+from odoo.fields import Command
 
 DATE_FORMAT = "%d/%m/%Y"
 DATETIME_FORMAT = "%d/%m/%Y %H:%M:%S"
@@ -49,9 +51,7 @@ class StockDeliveryNoteLine(models.Model):
     )
     product_id = fields.Many2one("product.product", string="Product")
     product_description = fields.Text(related="product_id.description_sale")
-    product_qty = fields.Float(
-        string="Quantity", digits="Product Unit of Measure", default=1.0
-    )
+    product_qty = fields.Float(string="Quantity", digits="Product Unit", default=1.0)
     product_uom_id = fields.Many2one(
         "uom.uom", string="UoM", default=lambda self: self._default_unit_uom()
     )
@@ -152,6 +152,13 @@ class StockDeliveryNoteLine(models.Model):
             )
         return res
 
+    def _get_tax_amount_by_tax(self):
+        totals = defaultdict(float)
+        for line in self:
+            for tax_vals in line._get_taxed_amount().get("taxes", []):
+                totals[tax_vals["id"]] += tax_vals.get("amount", 0)
+        return totals
+
     @api.onchange("product_id")
     def _onchange_product_id(self):
         if self.product_id:
@@ -160,15 +167,6 @@ class StockDeliveryNoteLine(models.Model):
                 name += "\n" + self.product_id.description_sale
 
             self.name = name
-
-            product_uom_domain = Domain(
-                "category_id", "=", self.product_id.uom_id.category_id.id
-            )
-
-        else:
-            product_uom_domain = Domain(Domain.TRUE)
-
-        return {"domain": {"product_uom_id": product_uom_domain}}
 
     @api.model
     def _prepare_detail_lines(self, moves):
@@ -229,3 +227,12 @@ class StockDeliveryNoteLine(models.Model):
             )
 
         return super().write(vals)
+
+    def sync_invoice_status(self):
+        for line in self.filtered(lambda note_line: note_line.sale_line_id):
+            invoice_status = line.sale_line_id.invoice_status
+            line.invoice_status = (
+                DOMAIN_INVOICE_STATUSES[1]
+                if invoice_status == "upselling"
+                else invoice_status
+            )

@@ -114,29 +114,6 @@ class EInvoiceImportFileWizard(models.TransientModel):
                             # customer invoices get it in the field of core
                             # so that they are like the invoices sent to the SdI
                             if record.is_sale_document():
-                                tree = file_data["xml_tree"]
-                                tree = tree.find(".//FatturaElettronicaBody")
-                                if number := get_text(tree, ".//DatiGeneraliDocumento//Numero"):
-                                    self.env.cr.execute(
-                                        f"SELECT id FROM account_move WHERE name = '{number}' LIMIT 1"
-                                    )
-                                    if self.env.cr.fetchone():
-                                        skipped_files.append(filename)
-                                        record.unlink()
-                                        attachment.unlink()
-                                        continue
-
-                                    record.name = number
-
-                                payments_info = record._l10n_it_edi_get_payment_info(tree)
-                                payment_due_dates = [
-                                    payment_info.get("invoice_date_due")
-                                    for payment_info in payments_info["info"]
-                                ]
-                                if payment_due_dates := [x for x in payment_due_dates if x]:
-                                    record.invoice_payment_term_id = False
-                                    record.invoice_date_due = max(payment_due_dates)
-
                                 record.l10n_it_edi_attachment_name = file_data.get(
                                     "name", ""
                                 )

@@ -9,12 +9,6 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command, Domain
 
-from ..mixins.delivery_mixin import (
-    _default_volume_uom,
-    _default_weight_uom,
-)
-from ..mixins.picking_checker import ALLOWED_PICKING_STATES
-
 DATE_FORMAT = "%d/%m/%Y"
 DATETIME_FORMAT = "%d/%m/%Y %H:%M:%S"
 
@@ -65,12 +59,6 @@ class StockDeliveryNote(models.Model):
             limit=1,
         )
 
-    def _default_volume_uom(self):
-        return _default_volume_uom(self)
-
-    def _default_weight_uom(self):
-        return _default_weight_uom(self)
-
     active = fields.Boolean(default=True)
     name = fields.Char(
         readonly=True,
@@ -89,9 +77,6 @@ class StockDeliveryNote(models.Model):
         DELIVERY_NOTE_STATES,
         copy=False,
         default=DOMAIN_DELIVERY_NOTE_STATES[0],
-        compute="_compute_state",
-        readonly=False,
-        store=True,
         required=True,
         tracking=True,
     )
@@ -372,21 +357,13 @@ class StockDeliveryNote(models.Model):
                 if all(
                     line.invoice_status == DOMAIN_INVOICE_STATUSES[2] for line in lines
                 ):
+                    note.state = DOMAIN_DELIVERY_NOTE_STATES[2]
                     invoice_status = DOMAIN_INVOICE_STATUSES[2]
                 elif any(
                     line.invoice_status == DOMAIN_INVOICE_STATUSES[1] for line in lines
                 ):
                     invoice_status = DOMAIN_INVOICE_STATUSES[1]
             note.invoice_status = invoice_status
-
-    @api.depends("invoice_status")
-    def _compute_state(self):
-        for note in self:
-            if note.invoice_status == DOMAIN_INVOICE_STATUSES[2]:
-                state = DOMAIN_DELIVERY_NOTE_STATES[2]
-            else:
-                state = note.state
-            note.state = state
 
     @api.depends("line_ids.currency_id")
     def _compute_currency_id(self):
@@ -396,10 +373,12 @@ class StockDeliveryNote(models.Model):
     @api.depends("line_ids.amount", "line_ids.untaxed_amount")
     def _compute_amount_total(self):
         for sdn in self:
-            sdn.untaxed_amount_total = (
-                sum(line.untaxed_amount or 0.0 for line in sdn.line_ids) or 0.0
-            )
-            sdn.amount_total = sum(line.amount or 0.0 for line in sdn.line_ids) or 0.0
+            untaxed_total = total = 0
+            for dn_line in sdn.line_ids:
+                untaxed_total += dn_line.untaxed_amount
+                total += dn_line.amount
+            sdn.untaxed_amount_total = untaxed_total
+            sdn.amount_total = total
 
     def _compute_get_pickings(self):
         for note in self:
@@ -420,7 +399,7 @@ class StockDeliveryNote(models.Model):
                         pick.shipping_weight, note.gross_weight_uom_id
                     )
                     net_weight += weight_uom._compute_quantity(
-                        pick.shipping_weight, note.net_weight_uom_id
+                        pick.weight, note.net_weight_uom_id
                     )
             note.gross_weight = gross_weight
             note.net_weight = net_weight
@@ -509,16 +488,6 @@ class StockDeliveryNote(models.Model):
                 and any(line.sale_order_client_ref for line in sdn.line_ids)
             )
 
-    @api.onchange("picking_type")
-    def _onchange_picking_type(self):
-        if self.picking_type:
-            type_domain = Domain("code", "=", self.picking_type)
-
-        else:
-            type_domain = Domain(Domain.TRUE)
-
-        return {"domain": {"type_id": type_domain}}
-
     @api.onchange("type_id")
     def _onchange_type(self):
         if self.type_id:
@@ -553,21 +522,6 @@ class StockDeliveryNote(models.Model):
     @api.onchange("partner_id")
     def _onchange_partner(self):
         self.partner_shipping_id = self.partner_id
-
-        if self.partner_id:
-            pickings_picker_domain = Domain(
-                [
-                    ("delivery_note_id", "=", False),
-                    ("state", "in", ALLOWED_PICKING_STATES),
-                    ("picking_type_code", "=", self.picking_type),
-                    ("partner_id", "=", self.partner_id.id),
-                ]
-            )
-
-        else:
-            pickings_picker_domain = Domain("id", "=", False)
-
-        return {"domain": {"pickings_picker": pickings_picker_domain}}
 
     @api.onchange("partner_shipping_id")
     def _onchange_partner_shipping(self):
@@ -621,6 +575,7 @@ class StockDeliveryNote(models.Model):
 
     def action_draft(self):
         self.write({"state": DOMAIN_DELIVERY_NOTE_STATES[0]})
+        self.line_ids.sync_invoice_status()
 
     def _action_confirm(self):
         for note in self:
@@ -815,11 +770,9 @@ class StockDeliveryNote(models.Model):
                 if order_lines.filtered(lambda l: l.need_to_be_invoiced):  # noqa: E741
                     cache[downpayment] = downpayment.fix_qty_to_invoice()
 
-            invoice_ids = (
-                sale_ids.with_context(invoicing_delivery_notes=self)
-                .filtered(lambda o: o.invoice_status == DOMAIN_INVOICE_STATUSES[1])
-                ._create_invoices(final=True)
-            )
+            invoice_ids = sale_ids.filtered(
+                lambda o: o.invoice_status == DOMAIN_INVOICE_STATUSES[1]
+            )._create_invoices(final=True)
 
             for line, vals in cache.items():
                 line.write(vals)
@@ -957,28 +910,10 @@ class StockDeliveryNote(models.Model):
         return notes
 
     def write(self, vals):
-        state_changed = "state" in vals
-        if state_changed:
-            old_draft_delivery_notes = self.filtered(
-                lambda dn: dn.state == DOMAIN_DELIVERY_NOTE_STATES[0]
-            )
-
         res = super().write(vals)
 
         if "picking_ids" in vals:
             self.update_detail_lines()
-
-        if state_changed:
-            new_draft_delivery_notes = self.filtered(
-                lambda dn: dn.state == DOMAIN_DELIVERY_NOTE_STATES[0]
-            )
-            draft_delivery_notes = old_draft_delivery_notes | new_draft_delivery_notes
-
-            # The invoice status of the Delivery Note Lines
-            # depends on whether the Delivery Note is/was in draft.
-            draft_delivery_notes.sale_ids._assign_delivery_notes_invoices(
-                draft_delivery_notes.sale_ids.invoice_ids.ids
-            )
 
         return res
 

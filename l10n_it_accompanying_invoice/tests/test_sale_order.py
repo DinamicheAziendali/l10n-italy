@@ -9,9 +9,6 @@ from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
 
 def _init_sale_order(env, partner, products):
-    group_sale_manger = env.ref("sales_team.group_sale_manager")
-    env.user.write({"group_ids": [Command.link(group_sale_manger.id)]})
-
     sale_order_form = Form(env["sale.order"])
     sale_order_form.partner_id = partner
     for product in products:
@@ -26,27 +23,9 @@ class TestSaleOrder(AccountTestInvoicingCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.partner = cls.env["res.partner"].create(
-            {
-                "name": "Wood Corner",
-                "is_company": True,
-                "street": "1839 Arbor Way",
-                "city": "Turlock",
-                "state_id": cls.env.ref("base.state_us_5").id,
-                "zip": "95380",
-                "email": "wood.corner26@example.com",
-                "phone": "(623)-853-7197",
-                "vat": "US12345672",
-            }
-        )
-        cls.product = cls.env["product.product"].create(
-            {
-                "name": "Drawer Black",
-                "list_price": 25.0,
-                "type": "consu",
-                "default_code": "FURN_8900",
-            }
-        )
+        group_sale_salesman = cls.env.ref("sales_team.group_sale_salesman")
+        cls.env.user.write({"group_ids": [Command.link(group_sale_salesman.id)]})
+
         cls.sale_order = _init_sale_order(cls.env, cls.partner, cls.product)
 
     def _get_selection_context(self, record):

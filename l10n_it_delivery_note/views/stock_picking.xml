@@ -418,6 +418,24 @@
         </field>
     </record>
 
+    <record id="stock_picking_form_view_hide_ddt_print" model="ir.ui.view">
+        <field name="name">stock.picking.form.hide.ddt.print</field>
+        <field name="model">stock.picking</field>
+        <field
+            name="inherit_id"
+            ref="l10n_it_stock_ddt.view_picking_form_inherit_l10n_it_ddt"
+        />
+        <field name="arch" type="xml">
+            <!-- The DdT to print are the delivery notes of this module -->
+            <xpath
+                expr="//button[@name='%(l10n_it_stock_ddt.action_report_ddt)d']"
+                position="attributes"
+            >
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
     <record id="stock_picking_search_view_hide_ddt_number" model="ir.ui.view">
         <field name="name">stock.picking.search.hide.ddt.number</field>
         <field name="model">stock.picking</field>
@@ -448,7 +466,7 @@
 
     <record id="stock_picking_transport_condition_action" model="ir.actions.act_window">
         <field name="name">Conditions of transport</field>
-        <field name="path">conditions-transport</field>
+        <field name="path">delivery-note-conditions-transport</field>
         <field name="res_model">stock.picking.transport.condition</field>
         <field name="view_mode">list,form</field>
     </record>
@@ -463,7 +481,7 @@
 
     <record id="stock_picking_goods_appearance_action" model="ir.actions.act_window">
         <field name="name">Appearances of goods</field>
-        <field name="path">appearances-goods</field>
+        <field name="path">delivery-note-appearances-goods</field>
         <field name="res_model">stock.picking.goods.appearance</field>
         <field name="view_mode">list,form</field>
     </record>
@@ -478,7 +496,7 @@
 
     <record id="stock_picking_transport_reason_action" model="ir.actions.act_window">
         <field name="name">Reasons of transport</field>
-        <field name="path">reasons-transport</field>
+        <field name="path">delivery-note-reasons-transport</field>
         <field name="res_model">stock.picking.transport.reason</field>
         <field name="view_mode">list,form</field>
     </record>
@@ -493,7 +511,7 @@
 
     <record id="stock_picking_transport_method_action" model="ir.actions.act_window">
         <field name="name">Methods of transport</field>
-        <field name="path">methods-transport</field>
+        <field name="path">delivery-note-methods-transport</field>
         <field name="res_model">stock.picking.transport.method</field>
         <field name="view_mode">list,form</field>
     </record>

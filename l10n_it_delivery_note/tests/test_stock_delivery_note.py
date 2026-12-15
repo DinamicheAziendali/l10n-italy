@@ -169,12 +169,15 @@ class StockDeliveryNote(StockDeliveryNoteCommon):
         )
 
     def test_delivery_action_confirm_without_ref(self):
-        group_required_partner_ref = self.env.ref(
-            "l10n_it_delivery_note.group_required_partner_ref"
+        user = new_test_user(
+            self.env,
+            login="required_partner_ref",
+            groups=(
+                "stock.group_stock_manager,"
+                "l10n_it_delivery_note.group_required_partner_ref"
+            ),
         )
-        self.env.user.write(
-            {"group_ids": [Command.link(group_required_partner_ref.id)]}
-        )
+        self.env = self.env(user=user)
 
         picking = self.create_picking(
             picking_type_id=self.env.ref("stock.picking_type_in").id,
@@ -243,3 +246,48 @@ class StockDeliveryNote(StockDeliveryNoteCommon):
                 note_line.price_unit * note_line.product_qty, note_line.untaxed_amount
             )
             self.assertNotEqual(note_line.untaxed_amount, note_line.amount)
+
+    def test_split_transfer_with_delivery_note(self):
+        #
+        #     Picking ┐
+        #             ├ DdT
+        #     Picking ┘ (backorder, no DdT)
+        #
+        # `action_split_transfer` calls `_create_backorder(backorder_moves=...)`:
+        # the override must accept the keyword argument.
+        user = new_test_user(
+            self.env,
+            login="test",
+            groups="stock.group_stock_manager",
+        )
+        StockPicking = self.env["stock.picking"].with_user(user)
+
+        picking = self.create_picking()
+        picking.move_ids.product_uom_qty = 2
+        picking.with_user(user).action_confirm()
+
+        delivery_note = self.create_delivery_note()
+        picking.delivery_note_id = delivery_note
+        self.assertEqual(delivery_note.line_ids.move_id, picking.move_ids)
+
+        # process only a part of the demand and split the rest in a backorder
+        picking.move_ids.quantity = 1
+        picking.action_split_transfer()
+
+        picking_backorder = StockPicking.search([("backorder_id", "=", picking.id)])
+        self.assertEqual(len(picking_backorder), 1)
+        self.assertFalse(picking_backorder.delivery_note_id)
+
+        # the delivery note still details the moves left on the original picking
+        self.assertEqual(delivery_note.line_ids.move_id, picking.move_ids)
+        self.assertNotIn(
+            picking_backorder.move_ids, delivery_note.mapped("line_ids.move_id")
+        )
+
+    def test_delivery_note_line_product_onchange(self):
+        delivery_note = self.create_delivery_note()
+        with Form(delivery_note) as delivery_note_form:
+            with delivery_note_form.line_ids.new() as line:
+                line.product_id = self.product_8
+        self.assertEqual(delivery_note.line_ids.product_id, self.product_8)
+        self.assertEqual(delivery_note.line_ids.name, self.product_8.name)

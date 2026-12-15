@@ -7,27 +7,31 @@ DOWNPAYMENT_METHODS = ["fixed", "percentage"]
 
 
 class StockDeliveryNoteCommon(TransactionCase):
-    def create_commercial_partner(self, name, **kwargs):
-        return self.env["res.partner"].create(
+    @classmethod
+    def create_commercial_partner(cls, name, **kwargs):
+        return cls.env["res.partner"].create(
             {"name": name, "is_company": True, **kwargs}
         )
 
-    def create_partner(self, name, company, **kwargs):
-        return self.env["res.partner"].create(
+    @classmethod
+    def create_partner(cls, name, company, **kwargs):
+        return cls.env["res.partner"].create(
             {"name": name, "parent_id": company.id, **kwargs}
         )
 
-    def create_sales_order(self, lines, **kwargs):
-        vals = {"partner_id": self.recipient.id}
+    @classmethod
+    def create_sales_order(cls, lines, **kwargs):
+        vals = {"partner_id": cls.recipient.id}
 
         if lines:
             vals["order_line"] = lines
 
         vals.update(kwargs)
 
-        return self.env["sale.order"].create(vals)
+        return cls.env["sale.order"].create(vals)
 
-    def prepare_sales_order_line(self, product, quantity=1.0, price=None, **kwargs):
+    @classmethod
+    def prepare_sales_order_line(cls, product, quantity=1.0, price=None, **kwargs):
         vals = {"product_id": product.id, "product_uom_qty": quantity}
 
         if price:
@@ -84,24 +88,25 @@ class StockDeliveryNoteCommon(TransactionCase):
 
         return self.env["stock.picking"].create(picking_data)
 
-    def setUp(self):
-        super().setUp()
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
 
-        self.account_manager = mail_new_test_user(
-            self.env,
+        cls.account_manager = mail_new_test_user(
+            cls.env,
             name="Adviser",
             login="fm",
             email="accountmanager@yourcompany.com",
             groups="account.group_account_manager,base.group_partner_manager,"
             "base.group_system,sales_team.group_sale_manager,stock.group_stock_manager",
-            company_ids=[Command.set(self.env["res.company"].search([]).ids)],
+            company_ids=[Command.set(cls.env["res.company"].search([]).ids)],
         )
 
-        self.sender = self.env.ref("base.main_partner")
-        company = self.create_commercial_partner("Azienda Rossi")
-        self.recipient = self.create_partner("Mario Rossi", company)
+        cls.sender = cls.env.ref("base.main_partner")
+        company = cls.create_commercial_partner("Azienda Rossi")
+        cls.recipient = cls.create_partner("Mario Rossi", company)
 
-        self.product_delivery = self.env["product.product"].create(
+        cls.product_delivery = cls.env["product.product"].create(
             {
                 "name": "The Poste",
                 "type": "service",
@@ -110,31 +115,31 @@ class StockDeliveryNoteCommon(TransactionCase):
                 "invoice_policy": "order",
             }
         )
-        self.partner_carrier_1 = self.env["res.partner"].create(
+        cls.partner_carrier_1 = cls.env["res.partner"].create(
             {
                 "name": "Carrier 1",
             }
         )
-        self.delivery_carrier = self.env["delivery.carrier"].create(
+        cls.delivery_carrier = cls.env["delivery.carrier"].create(
             {
                 "name": "The Poste",
                 "fixed_price": 20.0,
                 "sequence": 2,
                 "delivery_type": "base_on_rule",
-                "product_id": self.product_delivery.id,
-                "partner_id": self.partner_carrier_1.id,
+                "product_id": cls.product_delivery.id,
+                "partner_id": cls.partner_carrier_1.id,
             }
         )
-        self.free_delivery_carrier = self.env.ref("delivery.free_delivery_carrier")
-        self.free_delivery_carrier.partner_id = self.partner_carrier_1.id
+        cls.free_delivery_carrier = cls.env.ref("delivery.free_delivery_carrier")
+        cls.free_delivery_carrier.partner_id = cls.partner_carrier_1.id
 
-        self.partner_carrier_2 = self.env["res.partner"].create(
+        cls.partner_carrier_2 = cls.env["res.partner"].create(
             {
                 "name": "Carrier 2",
             }
         )
 
-        self.product_3 = self.env["product.product"].create(
+        cls.product_3 = cls.env["product.product"].create(
             {
                 "name": "Desk Combination",
                 "type": "consu",
@@ -143,7 +148,7 @@ class StockDeliveryNoteCommon(TransactionCase):
                 "invoice_policy": "delivery",
             }
         )
-        self.product_4 = self.env["product.product"].create(
+        cls.product_4 = cls.env["product.product"].create(
             {
                 "name": "Customizable Desk",
                 "type": "consu",
@@ -152,7 +157,7 @@ class StockDeliveryNoteCommon(TransactionCase):
                 "invoice_policy": "delivery",
             }
         )
-        self.product_5 = self.env["product.product"].create(
+        cls.product_5 = cls.env["product.product"].create(
             {
                 "name": "Corner Desk Right Sit",
                 "type": "consu",
@@ -161,7 +166,7 @@ class StockDeliveryNoteCommon(TransactionCase):
                 "invoice_policy": "delivery",
             }
         )
-        self.product_6 = self.env["product.product"].create(
+        cls.product_6 = cls.env["product.product"].create(
             {
                 "name": "Large Cabinet",
                 "type": "consu",
@@ -170,7 +175,7 @@ class StockDeliveryNoteCommon(TransactionCase):
                 "invoice_policy": "delivery",
             }
         )
-        self.product_7 = self.env["product.product"].create(
+        cls.product_7 = cls.env["product.product"].create(
             {
                 "name": "Storage Box",
                 "type": "consu",
@@ -179,7 +184,7 @@ class StockDeliveryNoteCommon(TransactionCase):
                 "invoice_policy": "delivery",
             }
         )
-        self.product_8 = self.env["product.product"].create(
+        cls.product_8 = cls.env["product.product"].create(
             {
                 "name": "Large Desk",
                 "type": "consu",
@@ -189,9 +194,9 @@ class StockDeliveryNoteCommon(TransactionCase):
             }
         )
 
-        self.desk_combination_line = self.prepare_sales_order_line(self.product_3, 1)
-        self.customizable_desk_line = self.prepare_sales_order_line(self.product_4, 3)
-        self.right_corner_desk_line = self.prepare_sales_order_line(self.product_5, 2)
-        self.large_cabinet_line = self.prepare_sales_order_line(self.product_6, 11)
-        self.storage_box_line = self.prepare_sales_order_line(self.product_7, 5)
-        self.large_desk_line = self.prepare_sales_order_line(self.product_8, 1)
+        cls.desk_combination_line = cls.prepare_sales_order_line(cls.product_3, 1)
+        cls.customizable_desk_line = cls.prepare_sales_order_line(cls.product_4, 3)
+        cls.right_corner_desk_line = cls.prepare_sales_order_line(cls.product_5, 2)
+        cls.large_cabinet_line = cls.prepare_sales_order_line(cls.product_6, 11)
+        cls.storage_box_line = cls.prepare_sales_order_line(cls.product_7, 5)
+        cls.large_desk_line = cls.prepare_sales_order_line(cls.product_8, 1)
