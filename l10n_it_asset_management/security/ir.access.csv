@@ -1,0 +1,41 @@
+id,name,model_id/id,group_id/id,operation,domain
+asset_user,asset_user,model_asset_asset,l10n_it_asset_management.group_asset_user,crud,
+asset_accounting_info_user,asset_accounting_info_user,model_asset_accounting_info,l10n_it_asset_management.group_asset_user,crud,
+asset_category_user,asset_category_user,model_asset_category,l10n_it_asset_management.group_asset_user,crud,
+asset_category_depreciation_type_user,asset_category_depreciation_type_user,model_asset_category_depreciation_type,l10n_it_asset_management.group_asset_user,crud,
+asset_depreciation_user,asset_depreciation_user,model_asset_depreciation,l10n_it_asset_management.group_asset_user,crud,
+asset_depreciation_line_user,asset_depreciation_line_user,model_asset_depreciation_line,l10n_it_asset_management.group_asset_user,crud,
+asset_depreciation_line_type_user,asset_depreciation_line_type_user,model_asset_depreciation_line_type,l10n_it_asset_management.group_asset_user,crud,
+asset_depreciation_mode_user,asset_depreciation_mode_user,model_asset_depreciation_mode,l10n_it_asset_management.group_asset_user,crud,
+asset_depreciation_mode_line_user,asset_depreciation_mode_line_user,model_asset_depreciation_mode_line,l10n_it_asset_management.group_asset_user,crud,
+asset_depreciation_type_user,asset_depreciation_type_user,model_asset_depreciation_type,l10n_it_asset_management.group_asset_user,crud,
+asset_tag_user,asset_tag_user,model_asset_tag,l10n_it_asset_management.group_asset_user,crud,
+asset_generate_depreciation_user,asset_generate_depreciation_user,model_wizard_asset_generate_depreciation,l10n_it_asset_management.group_asset_user,crud,
+asset_journal_report,asset_journal_report,model_wizard_asset_journal_report,l10n_it_asset_management.group_asset_user,crud,
+asset_previsional_report,asset_previsional_report,model_wizard_asset_previsional_report,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_journal,asset_report_asset_journal,model_report_asset_journal,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_journal_category,asset_report_asset_journal_category,model_report_asset_journal_category,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_journal_asset,asset_report_asset_journal_asset,model_report_asset_journal_asset,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_journal_depreciation,asset_report_asset_journal_depreciation,model_report_asset_journal_depreciation,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_journal_depreciation_line_year,asset_report_asset_journal_depreciation_line_year,model_report_asset_journal_depreciation_line_year,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_journal_accounting_doc,asset_report_asset_journal_accounting_doc,model_report_asset_journal_accounting_doc,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_journal_totals,asset_report_asset_journal_totals,model_report_asset_journal_totals,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_previsional,asset_report_asset_previsional,model_report_asset_previsional,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_previsional_category,asset_report_asset_previsional_category,model_report_asset_previsional_category,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_previsional_asset,asset_report_asset_previsional_asset,model_report_asset_previsional_asset,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_previsional_depreciation,asset_report_asset_previsional_depreciation,model_report_asset_previsional_depreciation,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_previsional_depreciation_line_year,asset_report_asset_previsional_depreciation_line_year,model_report_asset_previsional_depreciation_line_year,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_previsional_accounting_doc,asset_report_asset_previsional_accounting_doc,model_report_asset_previsional_accounting_doc,l10n_it_asset_management.group_asset_user,crud,
+asset_report_asset_previsional_totals,asset_report_asset_previsional_totals,model_report_asset_previsional_totals,l10n_it_asset_management.group_asset_user,crud,
+asset_wizard_account_move_manage_asset,asset_wizard_account_move_manage_asset,model_wizard_account_move_manage_asset,l10n_it_asset_management.group_asset_user,crud,
+asset_multicompany_rule,Asset multi company rule,model_asset_asset,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_accounting_info_multicompany_rule,Asset accounting info multi company rule,model_asset_accounting_info,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_category_multicompany_rule,Asset category multi company rule,model_asset_category,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_category_dep_type_multicompany_rule,Asset category dep type multi company rule,model_asset_category_depreciation_type,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_dep_multicompany_rule,Asset depreciation multi company rule,model_asset_depreciation,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_dep_line_multicompany_rule,Asset depreciation line multi company rule,model_asset_depreciation_line,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_dep_line_type_multicompany_rule,Asset depreciation line type multi company rule,model_asset_depreciation_line_type,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_dep_mode_multicompany_rule,Asset depreciation mode multi company rule,model_asset_depreciation_mode,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_dep_mode_line_multicompany_rule,Asset depreciation mode line multi company rule,model_asset_depreciation_mode_line,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_dep_type_multicompany_rule,Asset depreciation type multi company rule,model_asset_depreciation_type,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+asset_tag_multicompany_rule,Asset tag multi company rule,model_asset_tag,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"

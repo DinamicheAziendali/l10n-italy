@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<template>
+    <!-- Buttons of the Control Panel -->
+    <t
+        t-name="info.ReportAction"
+        t-inherit="web.ReportAction"
+        t-inherit-mode="extension"
+        owl="1"
+    >
+        <xpath expr="//button" position="after">
+            <button
+                t-if="isAssetReport"
+                class="btn btn-secondary"
+                t-on-click="export"
+                type="button"
+                title="Export"
+            >Export</button>
+        </xpath>
+    </t>
+</template>
