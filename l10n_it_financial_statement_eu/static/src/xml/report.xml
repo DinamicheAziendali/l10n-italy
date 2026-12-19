@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<template>
+    <!-- Buttons of the Control Panel -->
+    <t
+        t-name="info.ReportAction"
+        t-inherit="web.ReportAction"
+        t-inherit-mode="extension"
+    >
+        <xpath expr="//button" position="after">
+            <button
+                t-if="isFinancialStatementEU"
+                class="btn btn-secondary o_report_xlsx"
+                type="button"
+                t-on-click="export_fseu_xlsx"
+                title="Export XLSX"
+            >Export XLSX</button>
+            <button
+                t-if="isFinancialStatementEU"
+                class="btn btn-secondary o_report_xbrl"
+                type="button"
+                t-on-click="export_fseu_xbrl"
+                title="Export XBRL"
+            >Export XBRL</button>
+        </xpath>
+    </t>
+</template>

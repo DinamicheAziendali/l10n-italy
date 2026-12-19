@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+financial_statement_eu_access,financial.statement.eu user,financial.statement.eu,base.group_user,ru,
+financial_statement_eu_wizard_access,financial.statement.eu.wizard user,financial.statement.eu.wizard,base.group_user,crud,
+financial_statement_eu_log_access,financial.statement.eu.log user,financial.statement.eu.log,base.group_user,crud,
