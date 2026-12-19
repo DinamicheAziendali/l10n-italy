@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+account_comunicazione_liquidazione_manager,comunicazione.liquidazione,comunicazione.liquidazione,account.group_account_manager,crud,
+account_comunicazione_liquidazione_vp_manager,comunicazione.liquidazione.vp,comunicazione.liquidazione.vp,account.group_account_manager,crud,
+account_comunicazione_liquidazione_export_file_manager,comunicazione.liquidazione.export.file,comunicazione.liquidazione.export.file,account.group_account_manager,crud,
+comunucazione_liquidazione_iva_multi_company,VAT statement communication multi-company,comunicazione.liquidazione,,crud,"['|',('company_id','=',False),('company_id','in',company_ids)]"
