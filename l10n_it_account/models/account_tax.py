@@ -189,13 +189,15 @@ class AccountTax(models.Model):
             res = self.amount
         return res
 
-    def _get_tax_name(self):
+    def _get_tax_name(self, reference_date=None):
         self.ensure_one()
-        name = self.name
+        tax = self
         if self.parent_tax_ids and len(self.parent_tax_ids) == 1:
             parent_taxes = self.parent_tax_ids
-            name = next(iter(parent_taxes), parent_taxes).name
-        return name
+            tax = next(iter(parent_taxes), parent_taxes)
+        if reference_date and hasattr(tax, "_l10n_it_tu_iva_tax_name"):
+            return tax._l10n_it_tu_iva_tax_name(reference_date)
+        return tax.name
 
     def _compute_totals_tax(self, data):
         """
@@ -220,7 +222,7 @@ class AccountTax(models.Model):
             context["vat_registry_journal_ids"] += data["rc_journal_ids"]
 
         tax = self.env["account.tax"].with_context(**context).browse(self.id)
-        tax_name = tax._get_tax_name()
+        tax_name = tax._get_tax_name(data["to_date"])
         base_balance = tax.base_balance
         balance = tax.balance
         deductible_balance = tax.deductible_balance
