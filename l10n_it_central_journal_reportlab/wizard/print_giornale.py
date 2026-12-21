@@ -417,7 +417,8 @@ class WizardGiornaleReportlab(models.TransientModel):
                 tmp_cr.execute(
                     """SELECT aml.date, aml.ref, am.name, acc.name as acc_name,
                     p.name as partner_name, aml.name, aml.debit,
-                    aml.credit, acc.code as acc_code, acc.account_type
+                    aml.credit, acc.code as acc_code, acc.account_type,
+                    aml.tax_line_id
                             FROM account_move_line aml
                             INNER JOIN account_move am on am.id = aml.move_id
                             LEFT JOIN account_account acc on acc.id = aml.account_id
@@ -427,10 +428,33 @@ class WizardGiornaleReportlab(models.TransientModel):
                     {"line_ids": tuple(chunk_ids)},
                 )
                 chunk_data = tmp_cr.fetchall()
+                tax_model = self.env["account.tax"]
+                if hasattr(tax_model, "_l10n_it_tu_iva_tax_name"):
+                    chunk_data = [
+                        tuple(
+                            list(row[:5])
+                            + [
+                                self._use_historical_tax_name(
+                                    row[10], row[0], row[5]
+                                )
+                            ]
+                            + list(row[6:])
+                        )
+                        for row in chunk_data
+                    ]
                 yield from chunk_data
                 del chunk_data  # Clear chunk data from memory
             # Force garbage collection after each chunk
             gc.collect()  # pragma: no cover
+
+    def _use_historical_tax_name(self, tax_line_id, line_date, current_name):
+        """Return the tax name matching the journal line date."""
+        if not tax_line_id:
+            return current_name
+        tax_model = self.env["account.tax"]
+        if not hasattr(tax_model, "_l10n_it_tu_iva_tax_name"):
+            return current_name
+        return tax_model.browse(tax_line_id)._l10n_it_tu_iva_tax_name(line_date)
 
     def get_final_tables_report_giornale(
         self, move_line_ids, start_row, width_available
