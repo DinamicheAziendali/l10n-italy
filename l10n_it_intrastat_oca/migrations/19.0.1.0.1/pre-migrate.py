@@ -11,19 +11,19 @@ def migrate(env, version):
         [
             (
                 "product.category",
-                "product.category",
+                "product_category",
                 "intrastat_code_id",
                 "l10n_it_intrastat_code_id",
             ),
             (
                 "product.template",
-                "product.template",
+                "product_template",
                 "intrastat_code_id",
                 "l10n_it_intrastat_code_id",
             ),
             (
                 "account.invoice.intrastat",
-                "account.invoice.intrastat",
+                "account_invoice_intrastat",
                 "intrastat_code_id",
                 "l10n_it_intrastat_code_id",
             ),
