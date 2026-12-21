@@ -146,7 +146,7 @@ class ReportRegistroIva(models.AbstractModel):
         for tax_id in amounts_by_tax_id:
             tax = self.env["account.tax"].browse(tax_id)
             tax_item = {
-                "tax_code_name": tax._get_tax_name(),
+                "tax_code_name": tax._get_tax_name(move.invoice_date or move.date),
                 "base": amounts_by_tax_id[tax_id]["base"],
                 "tax": amounts_by_tax_id[tax_id]["tax"],
                 "index": index,

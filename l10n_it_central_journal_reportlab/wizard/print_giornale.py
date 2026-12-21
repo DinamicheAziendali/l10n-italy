@@ -136,6 +136,7 @@ class WizardGiornaleReportlab(models.TransientModel):
                 aa.code AS account_code,
                 aa.name AS account_name,
                 COALESCE(am.ref, '') AS name,
+                aml.tax_line_id AS tax_line_id,
                 SUM(aml.debit) AS debit,
                 SUM(aml.credit) AS credit
             FROM
@@ -154,6 +155,7 @@ class WizardGiornaleReportlab(models.TransientModel):
                 am.name,
                 aa.code,
                 aa.name,
+                aml.tax_line_id,
                 am.ref
             ORDER BY
                 am.date,
@@ -168,7 +170,19 @@ class WizardGiornaleReportlab(models.TransientModel):
         }
         self.env.cr.execute(sql, params)
         list_grupped_line = self.env.cr.dictfetchall()
+        self._use_historical_tax_names(list_grupped_line)
         return list_grupped_line
+
+    def _use_historical_tax_names(self, lines):
+        """Use the tax name matching the date for TU IVA documents."""
+        tax_model = self.env["account.tax"]
+        if not hasattr(tax_model, "_l10n_it_tu_iva_tax_name"):
+            return
+        for line in lines:
+            if not line["tax_line_id"]:
+                continue
+            tax = tax_model.browse(line["tax_line_id"])
+            line["name"] = tax._l10n_it_tu_iva_tax_name(line["date"])
 
     def get_line_reportlab_ids(self):
         if self.target_move == "all":
@@ -400,7 +414,12 @@ class WizardGiornaleReportlab(models.TransientModel):
             if line.account_id.user_type_id.type in ["receivable", "payable"]:
                 name = Paragraph(str(line.partner_id.name or ""), style_name)
             else:
-                name = Paragraph(str(line.name or ""), style_name)
+                tax = line.tax_line_id
+                if tax and hasattr(tax, "_l10n_it_tu_iva_tax_name"):
+                    line_name = tax._l10n_it_tu_iva_tax_name(line.date)
+                else:
+                    line_name = line.name
+                name = Paragraph(str(line_name or ""), style_name)
             debit = Paragraph(formatLang(self.env, line.debit), style_number)
             credit = Paragraph(formatLang(self.env, line.credit), style_number)
             list_balance.append((line.debit, line.credit))
