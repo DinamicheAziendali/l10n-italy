@@ -106,20 +106,6 @@ class SaleOrder(models.Model):
         invoices = self.env["account.move"].browse(invoice_ids)
         invoices.update_delivery_note_lines()
 
-    def _get_invoiceable_lines(self, final=False):
-        order_lines = super()._get_invoiceable_lines(final=final)
-        new_order_lines = self.env["sale.order.line"].browse()
-        for order_line in order_lines:
-            invoiceable_dn_lines = order_line._get_invoiceable_dn_lines()
-            if len(invoiceable_dn_lines) > 1:
-                # Add a new order line for each linked delivery note line.
-                # Every new corresponding invoice line
-                # will invoice the delivered quantity
-                for _index in range(len(invoiceable_dn_lines) - 1):
-                    new_order_lines += order_line
-            new_order_lines += order_line
-        return new_order_lines
-
     def _create_invoices(self, grouped=False, final=False, date=None):
         invoice_ids = super()._create_invoices(grouped=grouped, final=final, date=date)
 

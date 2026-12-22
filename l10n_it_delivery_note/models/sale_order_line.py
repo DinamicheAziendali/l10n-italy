@@ -82,27 +82,18 @@ class SaleOrderLine(models.Model):
             )
         return invoiceable_dn_lines
 
-    def _prepare_invoice_line(self, **optional_values):
-        values = super()._prepare_invoice_line(**optional_values)
-        invoiced_dn_lines = self.env.context.get(
-            "delivery_note_invoiced_lines",
-            self.env["stock.delivery.note.line"].browse(),
-        )
-        invoiceable_dn_lines = self._get_invoiceable_dn_lines() - invoiced_dn_lines
+    def _prepare_invoice_lines_vals_list(self, **optional_values):
+        dn_lines = self._get_invoiceable_dn_lines()
+        if not dn_lines:
+            return super()._prepare_invoice_lines_vals_list(**optional_values)
 
-        if invoiceable_dn_lines:
-            invoiced_dn_line = invoiceable_dn_lines[:1]
+        # Expand each sale line once, without tracking state in the environment.
+        result = []
+        for dn_line in dn_lines:
+            values = self._prepare_invoice_line(**optional_values)
             values.update(
-                {
-                    "delivery_note_line_id": invoiced_dn_line.id,
-                    "quantity": math.copysign(
-                        invoiced_dn_line.product_qty,
-                        values.get("quantity", 1),
-                    ),
-                }
+                delivery_note_line_id=dn_line.id,
+                quantity=math.copysign(dn_line.product_qty, values.get("quantity", 1)),
             )
-            self.env.context = dict(
-                self.env.context,
-                delivery_note_invoiced_lines=invoiced_dn_lines | invoiced_dn_line,
-            )
-        return values
+            result.append(values)
+        return result
