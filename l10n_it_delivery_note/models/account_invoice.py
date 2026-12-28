@@ -185,7 +185,7 @@ class AccountInvoice(models.Model):
 
     def _l10n_it_edi_invoice_is_direct(self):
         """An invoice is direct if ddt are all done the same day as the invoice."""
-        if self.delivery_note_ids:
+        if self.move_type == "out_invoice" and self.delivery_note_ids:
             return all(
                 ddt.date and ddt.date == self.invoice_date
                 for ddt in self.delivery_note_ids
