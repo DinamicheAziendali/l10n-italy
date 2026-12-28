@@ -66,7 +66,6 @@ class EInvoiceImportFileWizard(models.TransientModel):
                             )
                             _logger.warning(message)
                             skipped_files.append(filename)
-                            attachment.unlink()
                             continue
 
                         content = file.read()
