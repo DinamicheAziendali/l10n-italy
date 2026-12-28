@@ -65,7 +65,9 @@ class EInvoiceImportFileWizard(models.TransientModel):
                                 "E-invoice already exists: %s", filename
                             )
                             _logger.warning(message)
-                            raise UserError(message)
+                            skipped_files.append(filename)
+                            attachment.unlink()
+                            continue
 
                         content = file.read()
                         attachment = attachment_model.create(
