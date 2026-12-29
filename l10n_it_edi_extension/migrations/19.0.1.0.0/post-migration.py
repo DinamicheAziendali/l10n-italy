@@ -63,4 +63,13 @@ def _migrate_doc_attachments(cr):
 
 
 def migrate(cr, version):
+    openupgrade.logged_query(
+        cr,
+        """
+        SELECT setval(
+            'l10n_it_edi_line_id_seq',
+            (SELECT MAX(id) FROM l10n_it_edi_line)
+        )
+        """,
+    )
     _migrate_doc_attachments(cr)

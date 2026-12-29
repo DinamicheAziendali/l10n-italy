@@ -1,12 +1,12 @@
 # Copyright 2026 Nextev Srl
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
+import json
+
 from openupgradelib import openupgrade
 from psycopg2 import sql
 
-OLD_MODULES = [
-    "l10n_it_declaration_of_intent",
-]
+_OLD_MODULE = "l10n_it_declaration_of_intent"
 
 
 # Table and model name constants for migration
@@ -120,21 +120,14 @@ def _migrate_old_declarations_into_new(env):
                 ),
             )
 
-        query = """
-            UPDATE {rel_table} rel
-            SET l10n_it_declaration_of_intent_declaration_id = new.id
-            FROM {new_table} new
-            WHERE rel.l10n_it_declaration_of_intent_declaration_id = new.old_id
-            AND NOT EXISTS (
-                SELECT 1
-                FROM {rel_table} rel_existing
-                WHERE rel_existing.account_move_id = rel.account_move_id
-                AND rel_existing.l10n_it_declaration_of_intent_declaration_id = new.id
-            )
-        """
         openupgrade.logged_query(
             env.cr,
-            sql.SQL(query).format(
+            sql.SQL("""
+                UPDATE {rel_table} rel
+                SET l10n_it_declaration_of_intent_declaration_id = new.id
+                FROM {new_table} new
+                WHERE rel.l10n_it_declaration_of_intent_declaration_id = new.old_id
+            """).format(
                 rel_table=sql.Identifier(rel_table),
                 new_table=sql.Identifier(_NEW_TABLE),
             ),
@@ -179,20 +172,13 @@ def _migrate_old_declarations_into_new(env):
         (_NEW_MODEL, _OLD_MODEL),
     )
 
-    # Clean up old model from ir_model (keep the new one from l10n_it_edi_doi)
-    # openupgrade.logged_query(
-    #     env.cr,
-    #     "DELETE FROM ir_model WHERE model = %s",
-    #     (_OLD_MODEL,),
-    # )
-
     # Drop old declaration table (data has been migrated)
     # Note: old_id column is kept until post-migration (used to map IDs
     # when populating account_move_doi from declaration lines).
-    # openupgrade.logged_query(
-    #     env.cr,
-    #     sql.SQL("DROP TABLE IF EXISTS {} CASCADE").format(sql.Identifier(_OLD_TABLE)),
-    # )
+    openupgrade.logged_query(
+        env.cr,
+        sql.SQL("DROP TABLE IF EXISTS {} CASCADE").format(sql.Identifier(_OLD_TABLE)),
+    )
 
 
 def _l10n_it_declaration_of_intent_pre_migration(env):
@@ -290,8 +276,7 @@ def _l10n_it_declaration_of_intent_pre_migration(env):
     # Drop old tables that are no longer needed
     # (lines migrated to account_move_doi in post-migration)
     tables_to_drop = [
-        # "l10n_it_declaration_of_intent_yearly_limit",  # Yearly limits
-        "account_move_l10n_it_declaration_of_intent_declaration_rel",  # Old M2M
+        "l10n_it_declaration_of_intent_yearly_limit",  # Yearly limits no longer managed
         "move_line_declaration_line_rel",  # Old M2M relation
         "account_tax_l10n_it_declaration_of_intent_declaration_rel",  # Tax↔DOI M2M
         "declaration_select_manually_rel",  # Manually selected DOIs M2M
@@ -316,45 +301,119 @@ def _l10n_it_declaration_of_intent_pre_migration(env):
             )
 
 
+def _log_migration_choices(env):
+    """Post chatter notes on invoices and admin partner about migration decisions.
+
+    For each invoice that was linked to multiple DOIs in v16, post a note
+    listing all linked declarations and which one was automatically selected
+    as primary (l10n_it_edi_doi_id). Also post a summary with links on the
+    admin partner so that the relevant invoices can be found at a glance.
+    """
+    env.cr.execute(
+        """
+        SELECT
+            amd.move_id,
+            am.name,
+            am.l10n_it_edi_doi_id,
+            json_agg(
+                json_build_object(
+                    'id',       amd.declaration_id,
+                    'number',   doi.number,
+                    'protocol', CONCAT_WS(
+                        '-',
+                        NULLIF(doi.protocol_number_part1, ''),
+                        NULLIF(doi.protocol_number_part2, '')
+                    )
+                )
+                ORDER BY amd.declaration_id
+            ) AS declarations
+        FROM account_move_doi amd
+        JOIN account_move am ON am.id = amd.move_id
+        JOIN l10n_it_edi_doi_declaration_of_intent doi ON doi.id = amd.declaration_id
+        GROUP BY amd.move_id, am.name, am.l10n_it_edi_doi_id
+        HAVING COUNT(*) > 1
+        """
+    )
+    rows = env.cr.fetchall()
+    if not rows:
+        return
+
+    base_url = (
+        env["ir.config_parameter"].sudo().get_param("web.base.url", "").rstrip("/")
+    )
+
+    def _doi_label(d):
+        label = d.get("number") or d.get("protocol") or f"ID {d['id']}"
+        return f"<strong>{label}</strong>"
+
+    affected_links = []
+    for move_id, move_name, primary_doi_id, declarations_json in rows:
+        declarations = (
+            json.loads(declarations_json)
+            if isinstance(declarations_json, str)
+            else declarations_json
+        )
+        primary = next((d for d in declarations if d["id"] == primary_doi_id), None)
+        others = [d for d in declarations if d["id"] != primary_doi_id]
+
+        primary_label = _doi_label(primary) if primary else f"ID {primary_doi_id}"
+        others_labels = ", ".join(_doi_label(d) for d in others)
+
+        body = (
+            "<p><strong>Migrazione da Odoo 16:</strong> "
+            f"questa fattura era collegata a {len(declarations)} "
+            "Dichiarazioni di Intento. "
+            f"La DI impostata come riferimento primario è {primary_label}."
+        )
+        if others:
+            body += (
+                f" Le altre DI collegate ({others_labels}) sono visibili "
+                "nel tab <em>Dichiarazioni di Intento</em>: "
+                "verificare e correggere gli importi se necessario."
+            )
+        body += "</p>"
+
+        env["account.move"].browse(move_id).message_post(
+            body=body,
+            message_type="comment",
+            subtype_xmlid="mail.mt_note",
+        )
+
+        display_name = move_name or f"ID {move_id}"
+        if base_url:
+            url = f"{base_url}/web#model=account.move&id={move_id}&view_type=form"
+            affected_links.append(f'<a href="{url}">{display_name}</a>')
+        else:
+            affected_links.append(display_name)
+
+    admin_partner = env.ref("base.partner_admin", raise_if_not_found=False)
+    if admin_partner:
+        body = (
+            f"<p><strong>Migrazione DI – {len(affected_links)} fatture "
+            "con più dichiarazioni di intento in Odoo 16:</strong><br/>"
+            "Per ciascuna fattura la DI primaria è stata selezionata "
+            "automaticamente (quella con ID minore). "
+            "Verificare e correggere gli importi nel tab "
+            "<em>Dichiarazioni di Intento</em>:</p>"
+            "<ul>" + "".join(f"<li>{link}</li>" for link in affected_links) + "</ul>"
+        )
+        admin_partner.message_post(
+            body=body,
+            message_type="comment",
+            subtype_xmlid="mail.mt_note",
+        )
+
+
 def _l10n_it_declaration_of_intent_post_migration(env):
     """
     Post-migration tasks for l10n_it_declaration_of_intent.
 
     This handles data that needs ORM access or depends on loaded modules.
     """
-    # Populate l10n_it_edi_doi_amount for all invoices linked to DOI
-    # In v18, this field is a stored computed field that calculates the
-    # total amount of invoice lines that have the special DOI tax applied.
-    # However, in v16, invoices used different taxes
-    # (like "Non imponibile iva ART. 8...") and the DOI amount wasn't
-    # explicitly tracked.
-    #
-    # Since we can't recompute using the v18 logic (invoices don't have
-    # the v18 DOI tax), we manually populate it with the invoice's
-    # untaxed amount. This matches the v16 behavior where the full invoice
-    # amount was considered.
-    #
-    # In v18, l10n_it_edi_doi_amount is always positive regardless of move_type.
-    # The v18 compute is: sum(price_total) * -direction_sign
-    # Since price_total already has the accounting sign and direction_sign
-    # flips it back, the result is always positive.
-    # We use ABS(amount_untaxed) as a proxy for migrated invoices.
-    openupgrade.logged_query(
-        env.cr,
-        """
-        UPDATE account_move am
-        SET l10n_it_edi_doi_amount = ABS(am.amount_untaxed)
-        WHERE am.l10n_it_edi_doi_id IS NOT NULL
-        AND am.l10n_it_edi_doi_amount = 0
-        """,
-    )
-
-    # Populate account_move_doi bridge table for multiple DOI support.
-    # Source priority:
-    # 1. l10n_it_declaration_of_intent_declaration_line: has the real per-invoice
-    #    amount (the authoritative source from v16).
-    # 2. _REL_TABLE (m2m): no amount, used only if lines were already dropped.
-    # 3. l10n_it_edi_doi_id (many2one): last resort if both old tables are gone.
+    # Populate account_move_doi from v16 declaration lines.
+    # The line table always exists at this point: pre_migration returns early
+    # if the old module was not installed, so we only reach here after a full
+    # migration where the line table is guaranteed to be present.
     _LINE_TABLE = "l10n_it_declaration_of_intent_declaration_line"
     if openupgrade.table_exists(env.cr, _LINE_TABLE):
         # Migrate from declaration lines — these carry the real amount per invoice
