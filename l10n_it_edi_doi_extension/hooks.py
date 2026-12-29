@@ -7,6 +7,7 @@ from openupgradelib import openupgrade
 from psycopg2 import sql
 
 _OLD_MODULE = "l10n_it_declaration_of_intent"
+OLD_MODULES = (_OLD_MODULE,)
 
 
 # Table and model name constants for migration
