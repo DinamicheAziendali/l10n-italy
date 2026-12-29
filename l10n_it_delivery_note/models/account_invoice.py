@@ -151,6 +151,10 @@ class AccountInvoice(models.Model):
                                 self._prepare_note_dn_value(sequence, dn),
                             )
                         )
+                        sequence += 1
+                    for invoice_line in dn_invoice_lines:
+                        invoice_line.sequence = sequence
+                        sequence += 1
 
             invoice.write({"line_ids": new_lines})
 
@@ -184,7 +188,7 @@ class AccountInvoice(models.Model):
     def _l10n_it_edi_invoice_is_direct(self):
         """An invoice is direct if ddt are all done the same day as the invoice."""
         delivery_notes = self._get_dati_ddt_delivery_notes()
-        if delivery_notes:
+        if self.move_type == "out_invoice" and delivery_notes:
             return all(ddt.date == self.invoice_date for ddt in delivery_notes)
         if self._export_pickings_as_ddt():
             return super()._l10n_it_edi_invoice_is_direct()
